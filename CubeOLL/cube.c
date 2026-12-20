@@ -12,7 +12,7 @@ int main (void){
 	for (i = 0; i < 3; i++) ChgLocCorner[i] = ChgLocLine[i] = 3-i;
 	while (ActRange){
 		ShowNPosNum = 1;
-		printf ("select 1p 3a 8t 2r 6g  ： ");
+		printf ("select 1p 3a 8t 2r 6g : ");
 		ch = mygetch ();
         ActNum = ch - '0';
 		printf ("%c\n", ch);

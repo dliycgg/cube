@@ -1,0 +1,21 @@
+# Visual Studio 临时缓存与个人设置
+.vs/
+*.vcxproj.user
+*.suo
+*.user
+
+# 编译输出目录（覆盖 Debug/Release 和 x64/x86）
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+build/
+bin/
+obj/
+
+# 常见编译中间产物
+*.exe
+*.obj
+*.pdb
+*.ilk
+*.log
