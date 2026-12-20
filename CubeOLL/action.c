@@ -35,7 +35,7 @@ void ForBackRotate(int a[],int p, int fbrflag){
         }
         else{ //if(fbrflag == 2) 
 	        for(i=0;i<4;i++){
-	        	k=*(pa+3-i);
+	        	k=*(pa + 3 - i);
 	        	a[i]=(sa[k]-*(pa+7-i));
 	        	if(a[i]<0)a[i]+=p;
             }

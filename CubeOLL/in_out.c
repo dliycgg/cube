@@ -149,13 +149,13 @@ static DWORD WINAPI CubeWindowThread(LPVOID lpParam) {
     WNDCLASSA wc = { 0 };
     wc.lpfnWndProc = CubeWndProc;
     wc.hInstance = GetModuleHandle(NULL);
-    wc.lpszClassName = "CubeOLLWndClass";
+    wc.lpszClassName = L"CubeOLLWindow";
     wc.hCursor = LoadCursor(NULL, IDC_ARROW);
     wc.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
     RegisterClassA(&wc);
 
     g_hWnd = CreateWindowA(
-        "CubeOLLWndClass", "OLL 图形预览",
+        L"CubeOLLWindow", L"OLL 图形预览",
         WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
         CW_USEDEFAULT, CW_USEDEFAULT, 305, 330,
         NULL, NULL, wc.hInstance, NULL
