@@ -177,20 +177,20 @@ int mygetch(void) {
     return _getch();
 }
 
-int ReadFromText(int line) {
-    FILE* fptr;
+int ReadFromText(int line, FILE* fp) {
+    //FILE* fptr;
     int i;
     int Nline = 0;
     extern int CLCornerNum, CLLineNum;
-    fptr = fopen("actlist.txt", "r");
-    if (fptr == NULL) {
+    //fp = fopen("actlist.txt", "r");
+    if (fp == NULL) {
         printf("Cannot Open file for reading\n");
         return -1;
     }
     for (i = 0; i < line; i++)
-        fscanf(fptr, "%d %d %d\n", &Nline, &CLCornerNum, &CLLineNum);
+        fscanf(fp, "%d %d %d\n", &Nline, &CLCornerNum, &CLLineNum);
     printf("%d: %d %d\n", Nline, CLCornerNum, CLLineNum);
-    fclose(fptr);
+    //fp = fopen("actlist.txt", "r"); fclose(fptr);
     return 0;
 }
 

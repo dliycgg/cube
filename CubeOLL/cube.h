@@ -13,6 +13,6 @@ int mygetch(void);
 void relocate(int[], int[], int);
 void ForBackRotate(int[], int, int);
 void dis(int[], int[]);
-int ReadFromText(int);
+int ReadFromText(int, FILE*);
 
 #endif

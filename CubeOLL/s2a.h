@@ -4,4 +4,4 @@
 //void s2a(int arr[], int num, int len);
 //
 //#endif
-int s2a(int[], int, int);
+int s2a(int[], long, int);
