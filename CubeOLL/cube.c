@@ -62,6 +62,11 @@ int main (void){
 		        relocate(PoseCorner, PoseLine, 6);	
 		        relocate(PoseCorner, PoseLine, 6);	
 				break;
+			case 4:
+				relocate(PoseCorner, PoseLine, 6);
+				relocate(PoseCorner, PoseLine, 6);
+				relocate(PoseCorner, PoseLine, 6);
+				break;
             default:
                 ShowNPosNum = 0;
                 ActRange = 0;
