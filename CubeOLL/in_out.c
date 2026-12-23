@@ -1,37 +1,60 @@
 #include "cube.h"
 
 static HWND g_hWnd = NULL;
+static HANDLE g_threadHandle = NULL;
 static int g_corner[4] = { 0 };
 static int g_line[4] = { 0 };
-static int g_windowReady = 0;
+static volatile LONG g_windowReady = 0;
 
-// 窗口绘制回调函数
+static INIT_ONCE g_lockInitOnce = INIT_ONCE_STATIC_INIT;
+static CRITICAL_SECTION g_stateLock;
+
+static BOOL CALLBACK InitStateLockCallback(PINIT_ONCE initOnce, PVOID parameter, PVOID* context) {
+    (void)initOnce;
+    (void)parameter;
+    (void)context;
+    InitializeCriticalSection(&g_stateLock);
+    return TRUE;
+}
+
+static void EnsureStateLock(void) {
+    InitOnceExecuteOnce(&g_lockInitOnce, InitStateLockCallback, NULL, NULL);
+}
+
 static LRESULT CALLBACK CubeWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     switch (msg) {
     case WM_PAINT: {
         PAINTSTRUCT ps;
         HDC hdc = BeginPaint(hwnd, &ps);
 
-        int cell = 56;          // 每个小格的边长（像素）
-        int gap = 4;            // 黑块内边距
-        int ox = 60, oy = 60;   // 九宫格左上角偏移
-        int barT = 8;           // 外侧黑条的厚度
-        int barLen = 40;        // 外侧黑条的长度
-        int barOff = 12;        // 黑条距离九宫格边框的距离
+        int localCorner[4] = { 0 };
+        int localLine[4] = { 0 };
+        EnsureStateLock();
+        EnterCriticalSection(&g_stateLock);
+        for (int i = 0; i < 4; i++) {
+            localCorner[i] = g_corner[i];
+            localLine[i] = g_line[i];
+        }
+        LeaveCriticalSection(&g_stateLock);
+
+        int cell = 56;
+        int gap = 4;
+        int ox = 60, oy = 60;
+        int barT = 8;
+        int barLen = 40;
+        int barOff = 12;
 
         HBRUSH blackBrush = CreateSolidBrush(RGB(0, 0, 0));
         HBRUSH whiteBrush = CreateSolidBrush(RGB(255, 255, 255));
         HPEN borderPen = CreatePen(PS_SOLID, 2, RGB(0, 0, 0));
 
-        // 1. 清空背景为纯白
         RECT clientRect;
         GetClientRect(hwnd, &clientRect);
         FillRect(hdc, &clientRect, whiteBrush);
 
-        SelectObject(hdc, borderPen);
-        SelectObject(hdc, whiteBrush);
+        HGDIOBJ oldPen = SelectObject(hdc, borderPen);
+        HGDIOBJ oldBrush = SelectObject(hdc, whiteBrush);
 
-        // 2. 画 3x3 基础网格
         for (int r = 0; r < 3; r++) {
             for (int c = 0; c < 3; c++) {
                 RECT rc = { ox + c * cell, oy + r * cell,
@@ -40,37 +63,32 @@ static LRESULT CALLBACK CubeWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             }
         }
 
-        // 3. 中心格固定为黑色
         RECT centerRc = { ox + cell + gap, oy + cell + gap,
                           ox + 2 * cell - gap, oy + 2 * cell - gap };
         FillRect(hdc, &centerRc, blackBrush);
 
-        // 角块对应的网格坐标 (row, col): 0=左上, 1=右上, 2=左下, 3=右下
         int cRow[4] = { 0, 0, 2, 2 };
         int cCol[4] = { 0, 2, 0, 2 };
-        // 棱块对应的网格坐标 (row, col): 0=上, 1=左, 2=下, 3=右
         int lRow[4] = { 0, 1, 2, 1 };
         int lCol[4] = { 1, 0, 1, 2 };
 
-        // 4. 绘制 4 个角块
         for (int i = 0; i < 4; i++) {
             int r = cRow[i], c = cCol[i];
-            if (g_corner[i] == 0) {
+            if (localCorner[i] == 0) {
                 RECT rc = { ox + c * cell + gap, oy + r * cell + gap,
                             ox + (c + 1) * cell - gap, oy + (r + 1) * cell - gap };
                 FillRect(hdc, &rc, blackBrush);
             }
             else {
-                // 复用原代码里的方向判断规则，绘制外侧短黑条
-                int isSideBar = ((g_corner[i] == 1 && (i == 0 || i == 3)) ||
-                    (g_corner[i] == 2 && (i == 1 || i == 2)));
+                int isSideBar = ((localCorner[i] == 1 && (i == 0 || i == 3)) ||
+                    (localCorner[i] == 2 && (i == 1 || i == 2)));
                 RECT bar;
                 if (isSideBar) {
-                    if (i == 0 || i == 2) { // 左侧竖条
+                    if (i == 0 || i == 2) {
                         bar.left = ox - barOff - barT;
                         bar.right = ox - barOff;
                     }
-                    else {                // 右侧竖条
+                    else {
                         bar.left = ox + 3 * cell + barOff;
                         bar.right = ox + 3 * cell + barOff + barT;
                     }
@@ -78,11 +96,11 @@ static LRESULT CALLBACK CubeWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                     bar.bottom = bar.top + barLen;
                 }
                 else {
-                    if (i == 0 || i == 1) { // 上方横条
+                    if (i == 0 || i == 1) {
                         bar.top = oy - barOff - barT;
                         bar.bottom = oy - barOff;
                     }
-                    else {                // 下方横条
+                    else {
                         bar.top = oy + 3 * cell + barOff;
                         bar.bottom = oy + 3 * cell + barOff + barT;
                     }
@@ -93,35 +111,34 @@ static LRESULT CALLBACK CubeWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             }
         }
 
-        // 5. 绘制 4 个棱块
         for (int i = 0; i < 4; i++) {
             int r = lRow[i], c = lCol[i];
-            if (g_line[i] == 0) {
+            if (localLine[i] == 0) {
                 RECT rc = { ox + c * cell + gap, oy + r * cell + gap,
                             ox + (c + 1) * cell - gap, oy + (r + 1) * cell - gap };
                 FillRect(hdc, &rc, blackBrush);
             }
             else {
                 RECT bar;
-                if (i == 0) {       // 上方横条
+                if (i == 0) {
                     bar.left = ox + c * cell + (cell - barLen) / 2;
                     bar.right = bar.left + barLen;
                     bar.top = oy - barOff - barT;
                     bar.bottom = oy - barOff;
                 }
-                else if (i == 2) { // 下方横条
+                else if (i == 2) {
                     bar.left = ox + c * cell + (cell - barLen) / 2;
                     bar.right = bar.left + barLen;
                     bar.top = oy + 3 * cell + barOff;
                     bar.bottom = oy + 3 * cell + barOff + barT;
                 }
-                else if (i == 1) { // 左侧竖条
+                else if (i == 1) {
                     bar.left = ox - barOff - barT;
                     bar.right = ox - barOff;
                     bar.top = oy + r * cell + (cell - barLen) / 2;
                     bar.bottom = bar.top + barLen;
                 }
-                else {            // 右侧竖条
+                else {
                     bar.left = ox + 3 * cell + barOff;
                     bar.right = ox + 3 * cell + barOff + barT;
                     bar.top = oy + r * cell + (cell - barLen) / 2;
@@ -131,6 +148,8 @@ static LRESULT CALLBACK CubeWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
             }
         }
 
+        SelectObject(hdc, oldBrush);
+        SelectObject(hdc, oldPen);
         DeleteObject(blackBrush);
         DeleteObject(whiteBrush);
         DeleteObject(borderPen);
@@ -138,38 +157,62 @@ static LRESULT CALLBACK CubeWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
         return 0;
     }
     case WM_DESTROY:
+        EnsureStateLock();
+        EnterCriticalSection(&g_stateLock);
         g_hWnd = NULL;
+        LeaveCriticalSection(&g_stateLock);
+        PostQuitMessage(0);
         return 0;
     }
-    return DefWindowProc(hwnd, msg, wParam, lParam);
+    return DefWindowProcW(hwnd, msg, wParam, lParam);
 }
 
-// 在后台线程运行图形窗口的消息循环，避免阻塞控制台按键
 static DWORD WINAPI CubeWindowThread(LPVOID lpParam) {
-    WNDCLASSA wc = { 0 };
-    wc.lpfnWndProc = CubeWndProc;
-    wc.hInstance = GetModuleHandle(NULL);
-    wc.lpszClassName = L"CubeOLLWindow";
-    wc.hCursor = LoadCursor(NULL, IDC_ARROW);
-    wc.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
-    RegisterClassA(&wc);
+    (void)lpParam;
 
-    g_hWnd = CreateWindowA(
-        L"CubeOLLWindow", L"OLL 图形预览",
+    WNDCLASSW wc = { 0 };
+    wc.lpfnWndProc = CubeWndProc;
+    wc.hInstance = GetModuleHandleW(NULL);
+    wc.lpszClassName = L"CubeOLLWindow";
+    wc.hCursor = LoadCursorW(NULL, IDC_ARROW);
+    wc.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
+    RegisterClassW(&wc);
+
+    HWND hwnd = CreateWindowExW(
+        0,
+        L"CubeOLLWindow",
+        L"OLL 图形预览",
         WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
         CW_USEDEFAULT, CW_USEDEFAULT, 305, 330,
         NULL, NULL, wc.hInstance, NULL
     );
 
-    ShowWindow(g_hWnd, SW_SHOW);
-    UpdateWindow(g_hWnd);
-    g_windowReady = 1;
+    EnsureStateLock();
+    EnterCriticalSection(&g_stateLock);
+    g_hWnd = hwnd;
+    LeaveCriticalSection(&g_stateLock);
+
+    if (hwnd) {
+        ShowWindow(hwnd, SW_SHOW);
+        UpdateWindow(hwnd);
+    }
+    InterlockedExchange(&g_windowReady, 1);
+
+    if (!hwnd) {
+        return 1;
+    }
 
     MSG msg;
-    while (GetMessage(&msg, NULL, 0, 0) > 0) {
+    while (GetMessageW(&msg, NULL, 0, 0) > 0) {
         TranslateMessage(&msg);
-        DispatchMessage(&msg);
+        DispatchMessageW(&msg);
     }
+
+    EnterCriticalSection(&g_stateLock);
+    if (g_hWnd == hwnd) {
+        g_hWnd = NULL;
+    }
+    LeaveCriticalSection(&g_stateLock);
     return 0;
 }
 
@@ -178,38 +221,92 @@ int mygetch(void) {
 }
 
 int ReadFromText(int line, FILE* fp) {
-    //FILE* fptr;
     int i;
     int Nline = 0;
     extern int CLCornerNum, CLLineNum;
-    //fp = fopen("actlist.txt", "r");
     if (fp == NULL) {
-        printf("Cannot Open file for reading\n");
+        printf("无法打开公式文件。\n");
         return -1;
     }
-    for (i = 0; i < line; i++)
-        fscanf(fp, "%d %d %d\n", &Nline, &CLCornerNum, &CLLineNum);
+    rewind(fp);
+    for (i = 0; i < line; i++) {
+        if (fscanf(fp, "%d %d %d", &Nline, &CLCornerNum, &CLLineNum) != 3) {
+            printf("在第 %d 行前遇到文件尾或格式错误。\n", line);
+            return -1;
+        }
+    }
     printf("%d: %d %d\n", Nline, CLCornerNum, CLLineNum);
-    //fp = fopen("actlist.txt", "r"); fclose(fptr);
     return 0;
 }
 
 void dis(int a[], int b[]) {
+    EnsureStateLock();
+    EnterCriticalSection(&g_stateLock);
     for (int i = 0; i < 4; i++) {
         g_corner[i] = a[i];
         g_line[i] = b[i];
     }
+    HWND targetWnd = g_hWnd;
+    HANDLE existingThread = g_threadHandle;
+    LeaveCriticalSection(&g_stateLock);
 
-    // 第一次调用时创建图形窗口
-    if (!g_hWnd) {
-        g_windowReady = 0;
-        CreateThread(NULL, 0, CubeWindowThread, NULL, 0, NULL);
-        while (!g_windowReady) Sleep(10);
+    if (!targetWnd) {
+        if (existingThread) {
+            WaitForSingleObject(existingThread, INFINITE);
+            EnterCriticalSection(&g_stateLock);
+            if (g_threadHandle == existingThread) {
+                CloseHandle(g_threadHandle);
+                g_threadHandle = NULL;
+            }
+            LeaveCriticalSection(&g_stateLock);
+        }
+
+        InterlockedExchange(&g_windowReady, 0);
+        HANDLE newThread = CreateThread(NULL, 0, CubeWindowThread, NULL, 0, NULL);
+        if (!newThread) {
+            printf("创建图形窗口线程失败。\n");
+            return;
+        }
+
+        EnterCriticalSection(&g_stateLock);
+        g_threadHandle = newThread;
+        LeaveCriticalSection(&g_stateLock);
+
+        while (InterlockedCompareExchange(&g_windowReady, 0, 0) == 0) {
+            Sleep(10);
+        }
+
+        EnterCriticalSection(&g_stateLock);
+        targetWnd = g_hWnd;
+        LeaveCriticalSection(&g_stateLock);
     }
-    else {
-        // 触发窗口重绘
-        InvalidateRect(g_hWnd, NULL, TRUE);
+
+    if (targetWnd) {
+        InvalidateRect(targetWnd, NULL, TRUE);
     }
+}
+
+void ShutdownDisplay(void) {
+    EnsureStateLock();
+
+    EnterCriticalSection(&g_stateLock);
+    HWND targetWnd = g_hWnd;
+    HANDLE threadHandle = g_threadHandle;
+    g_threadHandle = NULL;
+    LeaveCriticalSection(&g_stateLock);
+
+    if (targetWnd && IsWindow(targetWnd)) {
+        PostMessageW(targetWnd, WM_CLOSE, 0, 0);
+    }
+
+    if (threadHandle) {
+        WaitForSingleObject(threadHandle, 5000);
+        CloseHandle(threadHandle);
+    }
+
+    DeleteCriticalSection(&g_stateLock);
+    //g_lockInitialized = 0; // 若需保留，可改用独立状态标志或仅在程序退出时调用一次
+}
 
     //// 顺带保留一份简化的字符图在控制台，方便对照记录
     //typedef char SArCh[4];
@@ -232,4 +329,3 @@ void dis(int a[], int b[]) {
     //printf("%c%cO%c%c\n", l2[1], l1[1], l1[3], l2[3]);
     //printf("%c%c%c%c%c\n", c2[2], c1[2], l1[2], c1[3], c2[3]);
     //printf(" %c%c%c\n", c3[2], l2[2], c3[3]);
-}

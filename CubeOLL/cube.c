@@ -62,7 +62,7 @@ int main (void){
 			case 6: 
 		        relocate(PoseCorner, PoseLine, ActNum);	
 				break;
-			case 5: 
+			case 7: 
 		        relocate(PoseCorner, PoseLine, 6);	
 		        relocate(PoseCorner, PoseLine, 6);	
 				break;
@@ -90,5 +90,6 @@ int main (void){
 		if (ActRange) dis (PoseCorner, PoseLine);						
 	}
 	fclose(fptr);
+	ShutdownDisplay();
 	return 0;
 }
