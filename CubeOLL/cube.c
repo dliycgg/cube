@@ -8,40 +8,44 @@ int main (void){
 	FILE *fptr, *fpptr;
 	ArI NPos;
 	SArI PoseCorner, PoseLine;
-	int i, ActRange = 1, ActNum, ShowNPosNum;
+	long arrList[57], Nlist;
+	int i, ActRange = 1, ActNum, ShowNPosNum, num, line;
 	char ch;//, sw = 1
 	for (i = 0; i < 4; i++) PoseCorner[i] = PoseLine[i] = 0;	
 	for (i = 0; i < 8; i++) NPos[i] = ChgLocCorner[i] = ChgLocLine[i] = 0;
 	for (i = 0; i < 3; i++) ChgLocCorner[i] = ChgLocLine[i] = 3-i;
 	fptr = fopen("actlist.txt", "r"); 
 	fpptr = fopen("plist.txt", "r");
+	rewind(fpptr);
+	for (int i = 0; i < 57; i++) {
+		num = fscanf(fpptr, " %d %ld ", &line, &Nlist);
+		arrList[i] = Nlist;
+		if (num != 2) {
+			printf("在第 %d 行前遇到文件尾或格式错误。\n", num);
+			return -1;
+		}
+
+	}
+	const char* rotationLabels[4] = {
+		"标准",
+		"前翻",
+		"中翻",
+		"后翻"
+	};
 	while (ActRange){
 		ShowNPosNum = 1;
-		printf ("select 1p 3a 8t 2r 6g : ");
+		printf ("select 1p 3a 8t 2r 4G 5= 6F : ");
 		ch = mygetch ();
-
 		ActNum = ch - '0';
 		printf ("%c\n", ch);
 		switch (ActNum){
             case 1:	{ //{}cannot be omitted?
 				long NPNum;
-				int i, temp;
+				//int i, temp;
 				printf ("Normal Pose(refer OLL charts,0:loaded): ");
 				scanf ("%ld", &NPNum);
-				//while (getchar () != '\n');								
-                /*reading habit is continuous from 1 to 8,
-				so adjust corner elements to 1 3 6 8, line elements to 2 4 5 7
-				C0 L0 C1 L1 L3 C2 L2 C3 -> C0 L0 C1 L1 C2 L2 C3 L3*/
-				/*s2a(NPos, NPosNum, 8);
-				temp = NPos[3];
-				for (i = 3;i > 0;i--)  
-					NPos[i] = NPos[i-1];
-				NPos[0] = temp;
-				for (i = 0;i < 4;i++){
-			 		PoseCorner[i] = NPos[7-2*i];
-			 		PoseLine[i] = NPos[6-2*i];
-				}	*/
-				AArrange(PoseCorner, PoseLine, NPNum);
+				//while (getchar () != '\n');               
+				A8toA4(PoseCorner, PoseLine, NPNum);
 		        ShowNPosNum = 0;
 				break;
 			}
@@ -55,8 +59,7 @@ int main (void){
 				for (i = 0; i < 4; i++) {
 					PoseCorner[i] = 0;
 					PoseLine[i] = 0;
-				}
-				
+				}				
 				ReadFromText (line, fptr);
 				s2a (ChgLocCorner, CLCornerNum, 8);
 				s2a (ChgLocLine, CLLineNum, 8);
@@ -84,46 +87,22 @@ int main (void){
 				relocate(PoseCorner, PoseLine, 6);
 				break;
 			case 9: {
-				int line, num, arr[8], matched = 0;
-				long N, Nlist, arrList[57];
+				int arr[8], matched = 0;
+				long N;
 				printf("8位整数: ");
 				scanf("%ld", &N);
 				ArrayClear(arr, N, 1);
 				N = a2i(arr);
 				//printf("整理后的位置数字为：%ld\n", N);
-				rewind(fpptr);
-				for (int i = 0; i < 57; i++) {
-					num = fscanf(fpptr, " %d %ld ", &line, &Nlist);
-					arrList[i] = Nlist;
-					if ( num != 2) {						
-						printf("在第 %d 行前遇到文件尾或格式错误。\n", num);
-						return -1;
-					}
-					
-				}
-				//for (int i = 0; i < 57; i++) {
-				//	 {
-				//		//arrList[i] = Nlist;
-				//		printf("第 %d 行数据：%ld \n", i,  arrList[i]);
-				//	
-				//	}
-				//}
-				const char* rotationLabels[4] = {
-					"标准",
-					"前翻",
-					"中翻",
-					"后翻"
-				};
 				for (int rot = 0; rot < 4 && !matched; rot++) {
 					for (int i = 0; i < 57; i++) {
 						if (N == arrList[i]) {
 							printf("[%s]第%d号公式匹配成功\n", rotationLabels[rot], i + 1);
-							AArrange(PoseCorner, PoseLine, N);
+							A8toA4(PoseCorner, PoseLine, N);
 							dis(PoseCorner, PoseLine);
 							matched = 1;
 							break;
 						}
-					//	printf("这是第 %d 次尝试。%ld\n", i + 1, arrList[i]);
 					}
 					if (!matched) {
 						ArRotate(arr);
@@ -138,29 +117,32 @@ int main (void){
 				ShowNPosNum = 0;
 				break;
 			}
+			case 7: {
+				ShowNPosNum = 0;
+				ActRange = 0;
+				break;
+			}
             default:
-                ShowNPosNum = 0;
-                ActRange = 0;
+				printf("not right input.\n");                
 		}
         /* reverse to reading habit continuous 将显示顺序调整为 C0 L0 C1 L1 L3 C2 L2 C3 */
 		if (ShowNPosNum){
-			printf("pic number: ");
-		//	fprintf(fpptr, "%d ", ActRange);
-			for (i = 0;i < 4;i++){
+			int a[8];
+			printf("pic number: ");	
+			A4toA8(a, PoseCorner, PoseLine);
+			for (int i = 7; i >= 0; i--)
+				printf("%d", a[i]);
+			/*for (i = 0;i < 4;i++){
 				if (i == 2) {
 					printf("%d", PoseLine[3]);
-			//		fprintf(fpptr, "%d", PoseLine[3]);
 				}
 				printf ("%d", PoseCorner[i]);
-			//	fprintf(fpptr, "%d", PoseCorner[i]);
 				if (i != 3) { 
 					printf("%d", PoseLine[i]); 
-			//		fprintf(fpptr, "%d", PoseLine[i]);
 				}
-			}
-			printf ("\n");// fprintf(fpptr, "\n");
+			}*/
+			printf ("\n");
 		}
-		//ActRange++;
 		if (ActRange) dis (PoseCorner, PoseLine);						
 	}
 	fclose(fptr);

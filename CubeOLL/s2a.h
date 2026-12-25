@@ -8,4 +8,5 @@ int s2a(int[], long, int);
 int ArRotate(int []);
 int ArrayClear(int[], long, int);
 int a2i(const int[]);
-int AArrange(int[], int[], long);
+int A8toA4(int[], int[], long);
+int A4toA8(int[], int[], int[]);

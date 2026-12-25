@@ -23,27 +23,36 @@ int s2a(int a[], long num, int l) {
 }
 
 int ArrayClear(int ca[], long posNum, int ComOCvn) {
-    int i;
-    int temp[8];
+    int corner[4], line[4];
     s2a(ca, posNum, 8);
-    if (ComOCvn == 1) {
-        for (i = 0; i < 8; i++)
-            temp[i] = ca[i];
-        ca[6] = temp[3];
-        ca[5] = temp[6];
-        ca[4] = temp[2];
-        ca[3] = temp[0];
-        ca[2] = temp[5];
-        ca[0] = temp[4];
-    }
     for (int i = 0; i < 8; i++) {
-        if (i == 1 || i == 3 || i == 4 || i == 6) {
+        if (i < 4) {
             if (ca[i] > 1) ca[i] = 1;
+            line[i] = ca[3 - i];
         }
-        else
+        else {
             if (ca[i] > 2) ca[i] = 2;
-
+            corner[i - 4] = ca[11 - i];
+        }
     }
+    if (ComOCvn == 1) {
+        A4toA8(ca, corner, line);
+    }
+    return 0;
+}
+
+int A4toA8(int a[], int pC[], int pL[]){
+    //int temp[8];
+    /*for (int i = 0; i < 8; i++)
+        temp[i] = ca[i];*/
+    a[7] = pC[0];
+    a[6] = pL[0];
+    a[5] = pC[1];
+    a[4] = pL[1];
+    a[3] = pL[3];
+    a[2] = pC[2];
+    a[1] = pL[2];
+    a[0] = pC[3];
     return 0;
 }
 
@@ -69,13 +78,13 @@ int ArRotate(int a[]) {
     return 0;
 }
 
-int AArrange(int PCorner[], int PLine[], long NPosNum) {
+int A8toA4(int PCorner[], int PLine[], long NPosNum) {
     int temp;
     int NPos[8];
     s2a(NPos, NPosNum, 8);
     /*reading habit is continuous from 1 to 8,
     so adjust corner elements to 1 3 6 8, line elements to 2 4 5 7
-    C0 L0 C1 L1 L3 C2 L2 C3 -> C0 L0 C1 L1 C2 L2 C3 L3*/
+    C0 L0 C1 L1 L3 C2 L2 C3 -> C0 L0 C1 L1 C2 L2 C3 L3 -> CCCCLLLL*/
     temp = NPos[3];
     for (int i = 3; i > 0; i--)
         NPos[i] = NPos[i - 1];
