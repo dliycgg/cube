@@ -22,10 +22,13 @@
     <ClCompile Include="action.c" />
     <ClCompile Include="cube.c" />
     <ClCompile Include="in_out.c" />
+    <ClCompile Include="keypad_map.c" />
+    <ClCompile Include="ReadMappedInt.c" />
     <ClCompile Include="s2a.c" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="cube.h" />
+    <ClInclude Include="keypad_map.h" />
     <ClInclude Include="s2a.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">

@@ -1,5 +1,7 @@
 ﻿#include "cube.h"
 #include "s2a.h"
+#include "keypad_map.h"
+
 ArI ChgLocCorner, ChgLocLine;
 int CLCornerNum, CLLineNum;
 SArI PoseCorner, PoseLine;
@@ -25,22 +27,26 @@ int main (void){
 			printf("在第 %d 行前遇到文件尾或格式错误。\n", num);
 			return -1;
 		}
-
 	}
 	
 	while (ActRange){
 		ShowNPosNum = 1;
 		printf ("select 1p 3a 8t 2r 4G 5= 6F : ");
 		ch = mygetch ();
-		ActNum = ch - '0';
+		//ActNum = ch - '0';
+		ActNum = MapKeyToDigitValue(ch);
 		printf ("%c\n", ch);
 		switch (ActNum){
             case 1:	{ //{}cannot be omitted?
 				long NPNum;
 				//int i, temp;
-				printf ("Normal Pose(refer OLL charts,0:loaded): ");
-				if(scanf ("%ld", &NPNum) == 0)
-					printf("wrong input\n");
+				printf ("交棱混排法输入1到8位数字(refer OLL charts,0:loaded): ");
+				//if(scanf ("%ld", &NPNum) == 0)
+				if (ReadMappedInt(&NPNum) != 0) {
+					printf("混排法输入无效，请重试。\n");
+					break;
+				}
+				//	printf("wrong input\n");
 				//while (getchar () != '\n');               
 				A8toA4(PoseCorner, PoseLine, NPNum);
 				dis(PoseCorner, PoseLine);
@@ -68,8 +74,12 @@ int main (void){
 			case 9: {
 				int arr[8];
 				long N;
-				printf("8位整数: ");
-				scanf("%ld", &N);
+				printf("角棱集中法输入8位整数: ");
+				//scanf("%ld", &N);
+				if (ReadMappedInt(&N) != 0) {
+					printf("集中法输入无效，请重试。\n");
+					break;
+				}
 				ArrayClear(arr, N, 1);
 				MatchList(arr, arrList);
 				//printf("%ld: \n", Nlist);
@@ -82,9 +92,13 @@ int main (void){
 				int line;// = 0;
 				SArI ChgCorner, ChgLine;
 				printf("ChangeChart(0 only for check):");
-				scanf("%d", &line);
+				//scanf("%d", &line);
 				//line = ActRange;
 				//while (getchar () != '\n');
+				if (ReadMappedInt(&line) != 0) {
+					printf("公式输入无效，请重试。\n");
+					break;
+				}
 				for (i = 0; i < 4; i++) {
 					PoseCorner[i] = 0;
 					PoseLine[i] = 0;
@@ -102,7 +116,7 @@ int main (void){
 				break;
 			}case 7: {
 				int arr[8];
-				long N;
+				//long N;
 				/*printf("8位整数: ");
 				scanf("%ld", &N);*/
 				A4toA8(arr, PoseCorner, PoseLine);
