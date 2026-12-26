@@ -39,48 +39,31 @@ int main (void){
 				long NPNum;
 				//int i, temp;
 				printf ("Normal Pose(refer OLL charts,0:loaded): ");
-				scanf ("%ld", &NPNum);
+				if(scanf ("%ld", &NPNum) == 0)
+					printf("wrong input\n");
 				//while (getchar () != '\n');               
 				A8toA4(PoseCorner, PoseLine, NPNum);
-		        ShowNPosNum = 0;
-				break;
-			}
-			case 3:{
-				int line;// = 0;
-				SArI ChgCorner, ChgLine;
-				printf ("ChangeChart(0 only for check):");
-				scanf ("%d", &line);
-				//line = ActRange;
-				//while (getchar () != '\n');
-				for (i = 0; i < 4; i++) {
-					PoseCorner[i] = 0;
-					PoseLine[i] = 0;
-				}				
-				ReadFromText (line, fptr);
-				s2a (ChgLocCorner, CLCornerNum, 8);
-				s2a (ChgLocLine, CLLineNum, 8);
-			 	/*for (i = 0;i < 4;i++)
-			 		ChgCorner[i] = ChgLine[i] = 0;
-                relocate(ChgCorner, ChgLine, 2);
-				dis (ChgCorner, ChgLine);*/
-				
-				relocate(PoseCorner, PoseLine, 2);
 				dis(PoseCorner, PoseLine);
+		        //ShowNPosNum = 0;
 				break;
 			}
+			
 			case 8: 
 			case 2:
 			case 6: 
-		        relocate(PoseCorner, PoseLine, ActNum);	
+		        relocate(PoseCorner, PoseLine, ActNum);
+				dis(PoseCorner, PoseLine);
 				break;
 			case 5: 
 		        relocate(PoseCorner, PoseLine, 6);	
-		        relocate(PoseCorner, PoseLine, 6);	
+		        relocate(PoseCorner, PoseLine, 6);
+				dis(PoseCorner, PoseLine);
 				break;
 			case 4:
 				relocate(PoseCorner, PoseLine, 6);
 				relocate(PoseCorner, PoseLine, 6);
 				relocate(PoseCorner, PoseLine, 6);
+				dis(PoseCorner, PoseLine);
 				break;
 			case 9: {
 				int arr[8];
@@ -91,11 +74,33 @@ int main (void){
 				MatchList(arr, arrList);
 				//printf("%ld: \n", Nlist);
 				//scanf("%ld", &N);
-				ShowNPosNum = 0;
+				//ShowNPosNum = 0;
 				//ActRange = 0;
 				break;
 			}
-			case 7: {
+			case 3: {
+				int line;// = 0;
+				SArI ChgCorner, ChgLine;
+				printf("ChangeChart(0 only for check):");
+				scanf("%d", &line);
+				//line = ActRange;
+				//while (getchar () != '\n');
+				for (i = 0; i < 4; i++) {
+					PoseCorner[i] = 0;
+					PoseLine[i] = 0;
+				}
+				ReadFromText(line, fptr);
+				s2a(ChgLocCorner, CLCornerNum, 8);
+				s2a(ChgLocLine, CLLineNum, 8);
+				/*for (i = 0;i < 4;i++)
+					ChgCorner[i] = ChgLine[i] = 0;
+				relocate(ChgCorner, ChgLine, 2);
+				dis (ChgCorner, ChgLine);*/
+
+				/*relocate(PoseCorner, PoseLine, 2);
+				dis(PoseCorner, PoseLine);*/
+				break;
+			}case 7: {
 				int arr[8];
 				long N;
 				/*printf("8位整数: ");
@@ -104,11 +109,11 @@ int main (void){
 				//N = a2i(arr);
 				//ArrayClear(arr, N, 0);
 				MatchList(arr, arrList);
-				ShowNPosNum = 0;
+				//ShowNPosNum = 0;
 				break;
 			}
 			case 0: {
-				ShowNPosNum = 0;
+				//ShowNPosNum = 0;
 				ActRange = 0;
 				break;
 			}
@@ -133,7 +138,7 @@ int main (void){
 			}*/
 			printf ("\n");
 		}
-		if (ShowNPosNum) dis (PoseCorner, PoseLine);
+		//if (ShowNPosNum) dis (PoseCorner, PoseLine);
 	}
 	fclose(fptr);
 	fclose(fpptr);
