@@ -18,7 +18,7 @@ int main (void){
 	for (i = 0; i < 8; i++) NPos[i] = ChgLocCorner[i] = ChgLocLine[i] = 0;
 	for (i = 0; i < 3; i++) ChgLocCorner[i] = ChgLocLine[i] = 3-i;
 	fptr = fopen("actlist.txt", "r"); 
-	fpptr = fopen("plist.txt", "r");
+	fpptr = fopen("pf_list.txt", "r");
 	rewind(fpptr);
 	for (int i = 0; i < 57; i++) {
 		num = fscanf(fpptr, " %d %ld ", &line, &Nlist);
