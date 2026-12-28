@@ -16,4 +16,5 @@ void dis(int[], int[]);
 int ReadFromText(int, FILE*);
 void ShutdownDisplay(void);
 int MatchList(int [], int []);
+int ReadMappedInt(int*);
 #endif

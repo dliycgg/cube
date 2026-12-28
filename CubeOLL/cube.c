@@ -12,21 +12,25 @@ int main (void){
 	ArI NPos;
 	//SArI PoseCorner, PoseLine;
 	long arrList[57], Nlist;
-	int i, ActRange = 1, ActNum, ShowNPosNum, num, line;
-	char ch;//, sw = 1
+	int i, ActRange = 1, ActNum, ShowNPosNum, line, matchNum;
+	char ch,  formulaList[57][30];//, sw = 1
 	for (i = 0; i < 4; i++) PoseCorner[i] = PoseLine[i] = 0;	
 	for (i = 0; i < 8; i++) NPos[i] = ChgLocCorner[i] = ChgLocLine[i] = 0;
 	for (i = 0; i < 3; i++) ChgLocCorner[i] = ChgLocLine[i] = 3-i;
 	fptr = fopen("actlist.txt", "r"); 
 	fpptr = fopen("pf_list.txt", "r");
+	if (fpptr == NULL) {
+		printf("无法打开 pf_list.txt\n");
+		return -1;
+	}
 	rewind(fpptr);
-	for (int i = 0; i < 57; i++) {
-		num = fscanf(fpptr, " %d %ld ", &line, &Nlist);
-		arrList[i] = Nlist;
-		if (num != 2) {
-			printf("在第 %d 行前遇到文件尾或格式错误。\n", num);
+	for (int i = 0; i < 57; i++) {		
+		//arrList[i] = Nlist;
+		if (fscanf(fpptr, " %d %ld %127s", &line, &Nlist, formulaList[i]) != 3) {
+			printf("在第 %d 行前遇到文件尾或格式错误。\n", i + 1);
 			return -1;
 		}
+		arrList[i] = Nlist;
 	}
 	
 	while (ActRange){
@@ -40,7 +44,7 @@ int main (void){
             case 1:	{ //{}cannot be omitted?
 				long NPNum;
 				//int i, temp;
-				printf ("交棱混排法输入1到8位数字(refer OLL charts,0:loaded): ");
+				printf ("混排法输入8位数字(refer OLL charts,0:loaded): ");
 				//if(scanf ("%ld", &NPNum) == 0)
 				if (ReadMappedInt(&NPNum) != 0) {
 					printf("混排法输入无效，请重试。\n");
@@ -74,14 +78,16 @@ int main (void){
 			case 9: {
 				int arr[8];
 				long N;
-				printf("角棱集中法输入8位整数: ");
+				printf("集中法输入8位整数: ");
 				//scanf("%ld", &N);
 				if (ReadMappedInt(&N) != 0) {
 					printf("集中法输入无效，请重试。\n");
 					break;
 				}
 				ArrayClear(arr, N, 1);
-				MatchList(arr, arrList);
+				matchNum = MatchList(arr, arrList);
+				if(matchNum != 0)
+					printf("%s\n", formulaList[matchNum]);
 				//printf("%ld: \n", Nlist);
 				//scanf("%ld", &N);
 				//ShowNPosNum = 0;
@@ -89,7 +95,7 @@ int main (void){
 				break;
 			}
 			case 3: {
-				int line;// = 0;
+				int line = 0;
 				SArI ChgCorner, ChgLine;
 				printf("ChangeChart(0 only for check):");
 				//scanf("%d", &line);
@@ -122,7 +128,8 @@ int main (void){
 				A4toA8(arr, PoseCorner, PoseLine);
 				//N = a2i(arr);
 				//ArrayClear(arr, N, 0);
-				MatchList(arr, arrList);
+				matchNum = MatchList(arr, arrList);
+				printf("%s\n", formulaList[matchNum]);
 				//ShowNPosNum = 0;
 				break;
 			}
@@ -166,16 +173,15 @@ int MatchList(int ar[], int arList[]) {
 		"中翻",
 		"后翻"
 	};
-	int N, matched = 0;
+	int i, N, matched = 0;
 		//, pC[4], pL[4];
 	N = a2i(ar);
 	//printf("整理后的位置数字为：%ld\n", N);
 	for (int rot = 0; rot < 4 && !matched; rot++) {
-		for (int i = 0; i < 57; i++) {
+		for (i = 0; i < 57; i++) {
 			if (N == arList[i]) {
 				printf("[%s]第%d号公式匹配成功\n", rotationLabels[rot], i + 1);
 				A8toA4(PoseCorner, PoseLine, N);
-				//printf("pc pl: %d %d %d %d %d %d %d %d\n", pC[0], pC[1], pC[2], pC[3], pL[0], pL[1], pL[2], pL[3]);
 				dis(PoseCorner, PoseLine);
 				matched = 1;
 				break;
@@ -190,5 +196,5 @@ int MatchList(int ar[], int arList[]) {
 	}
 	if (!matched)
 		printf("no matched!\n");
-	return matched;
+	return (i);
 }
