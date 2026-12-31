@@ -6,20 +6,57 @@
 //        num /= 10;
 //    }
 //}
+//#include <stdio.h>
+//#include <math.h>
+//int s2a(int a[], long num, int l) {
+//    if (num < (long)pow(10, l)) {
+//        for (int i = 0; i < l; i++) {
+//            a[i] = num % 10;
+//            num /= 10;
+//        }
+//        return 0;
+//    }
+//    else {
+//        printf("too large number.\n");
+//        return 1;
+//    }
+//}
+
+#include "cube.h"
 #include <stdio.h>
-#include <math.h>
+#include <limits.h>
+#include "s2a.h"
+
 int s2a(int a[], long num, int l) {
-    if (num < (long)pow(10, l)) {
-        for (int i = 0; i < l; i++) {
-            a[i] = num % 10;
-            num /= 10;
-        }
-        return 0;
-    }
-    else {
-        printf("too large number.\n");
+    //SetConsoleOutputCP(CP_UTF8);
+    //SetConsoleCP(CP_UTF8); // 如需控制台输入也按 UTF-8 处理
+    long maxLimit = 1;
+    int i = 0;
+
+    if (a == NULL || l <= 0 || l > 9 || num < 0) {
+        printf("参数无效或数值越界。\n");
         return 1;
     }
+
+    for (i = 0; i < l; i++) {
+        if (maxLimit > LONG_MAX / 10) {
+            printf("位数过多，超出长整型范围。\n");
+            return 1;
+        }
+        maxLimit *= 10;
+    }
+
+    if (num >= maxLimit) {
+        printf("数值超出指定位数上限。\n");
+        return 1;
+    }
+
+    for (i = 0; i < l; i++) {
+        a[i] = (int)(num % 10);
+        num /= 10;
+    }
+
+    return 0;
 }
 
 int ArrayClear(int ca[], long posNum, int ComOCvn) {

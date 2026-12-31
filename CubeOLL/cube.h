@@ -17,4 +17,5 @@ int ReadFromText(int, FILE*);
 void ShutdownDisplay(void);
 int MatchList(int [], int []);
 int ReadMappedInt(int*);
+void SetDisplayFormula(const char*);
 #endif

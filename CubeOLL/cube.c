@@ -13,7 +13,7 @@ int main (void){
 	//SArI PoseCorner, PoseLine;
 	long arrList[57], Nlist;
 	int i, ActRange = 1, ActNum, ShowNPosNum, line, matchNum;
-	char ch,  formulaList[57][30];//, sw = 1
+	char ch,  formulaList[57][30], *formule = NULL, formulaLabel[128];//, sw = 1
 	for (i = 0; i < 4; i++) PoseCorner[i] = PoseLine[i] = 0;	
 	for (i = 0; i < 8; i++) NPos[i] = ChgLocCorner[i] = ChgLocLine[i] = 0;
 	for (i = 0; i < 3; i++) ChgLocCorner[i] = ChgLocLine[i] = 3-i;
@@ -26,7 +26,7 @@ int main (void){
 	rewind(fpptr);
 	for (int i = 0; i < 57; i++) {		
 		//arrList[i] = Nlist;
-		if (fscanf(fpptr, " %d %ld %127s", &line, &Nlist, formulaList[i]) != 3) {
+		if (fscanf(fpptr, " %d %ld %29s", &line, &Nlist, formulaList[i]) != 3) {
 			printf("在第 %d 行前遇到文件尾或格式错误。\n", i + 1);
 			return -1;
 		}
@@ -39,10 +39,16 @@ int main (void){
 		ch = mygetch ();
 		//ActNum = ch - '0';
 		ActNum = MapKeyToDigitValue(ch);
-		printf ("%c\n", ch);
+		//printf ("%c\n", ch);
+		if (ActNum >= 0) {
+			printf("%d\n", ActNum);
+		}
+		else {
+			printf("%c\n", ch);
+		}
 		switch (ActNum){
             case 1:	{ //{}cannot be omitted?
-				long NPNum;
+				int NPNum;
 				//int i, temp;
 				printf ("混排法输入8位数字(refer OLL charts,0:loaded): ");
 				//if(scanf ("%ld", &NPNum) == 0)
@@ -63,12 +69,27 @@ int main (void){
 			case 6: 
 		        relocate(PoseCorner, PoseLine, ActNum);
 				dis(PoseCorner, PoseLine);
+				break;			
+			case 5: {
+				int arr[8];
+				A4toA8(arr, PoseCorner, PoseLine);
+				matchNum = MatchList(arr, arrList);
+				if (matchNum >= 0 && matchNum < 57) {
+					int formulaNo = matchNum + 1;
+
+					if (fptr != NULL) {
+						ReadFromText(formulaNo, fptr);
+						s2a(ChgLocCorner, CLCornerNum, 8);
+						s2a(ChgLocLine, CLLineNum, 8);
+					}
+
+					formule = formulaList[matchNum];
+					snprintf(formulaLabel, sizeof(formulaLabel), "%d:%s", formulaNo, formule);
+					SetDisplayFormula(formulaLabel);
+					printf("---公式已加载！！！\n%s\n", formulaLabel);
+				}
 				break;
-			case 5: 
-		        relocate(PoseCorner, PoseLine, 6);	
-		        relocate(PoseCorner, PoseLine, 6);
-				dis(PoseCorner, PoseLine);
-				break;
+			}
 			case 4:
 				relocate(PoseCorner, PoseLine, 6);
 				relocate(PoseCorner, PoseLine, 6);
@@ -77,7 +98,7 @@ int main (void){
 				break;
 			case 9: {
 				int arr[8];
-				long N;
+				int N;
 				printf("集中法输入8位整数: ");
 				//scanf("%ld", &N);
 				if (ReadMappedInt(&N) != 0) {
@@ -86,8 +107,13 @@ int main (void){
 				}
 				ArrayClear(arr, N, 1);
 				matchNum = MatchList(arr, arrList);
-				if(matchNum != 0)
-					printf("%s\n", formulaList[matchNum]);
+				if (matchNum >= 0 && matchNum < 57) {
+					formule = formulaList[matchNum];
+				//	printf("%d:%s\n", matchNum + 1, formule);				
+					snprintf(formulaLabel, sizeof(formulaLabel), "%d:%s", matchNum + 1, formule);
+					SetDisplayFormula(formulaLabel);
+					printf("%s\n", formulaLabel);
+				}
 				//printf("%ld: \n", Nlist);
 				//scanf("%ld", &N);
 				//ShowNPosNum = 0;
@@ -96,7 +122,7 @@ int main (void){
 			}
 			case 3: {
 				int line = 0;
-				SArI ChgCorner, ChgLine;
+				//SArI ChgCorner, ChgLine;
 				printf("ChangeChart(0 only for check):");
 				//scanf("%d", &line);
 				//line = ActRange;
@@ -105,10 +131,10 @@ int main (void){
 					printf("公式输入无效，请重试。\n");
 					break;
 				}
-				for (i = 0; i < 4; i++) {
+				/*for (i = 0; i < 4; i++) {
 					PoseCorner[i] = 0;
 					PoseLine[i] = 0;
-				}
+				}*/
 				ReadFromText(line, fptr);
 				s2a(ChgLocCorner, CLCornerNum, 8);
 				s2a(ChgLocLine, CLLineNum, 8);
@@ -119,8 +145,14 @@ int main (void){
 
 				/*relocate(PoseCorner, PoseLine, 2);
 				dis(PoseCorner, PoseLine);*/
+				formule = formulaList[line - 1];
+				//printf("%d:%s\n", line, formule);
+				snprintf(formulaLabel, sizeof(formulaLabel), "%d:%s", line, formule);
+				SetDisplayFormula(formulaLabel);
+				printf("%s\n", formulaLabel);
 				break;
-			}case 7: {
+			}
+			case 7: {
 				int arr[8];
 				//long N;
 				/*printf("8位整数: ");
@@ -128,8 +160,14 @@ int main (void){
 				A4toA8(arr, PoseCorner, PoseLine);
 				//N = a2i(arr);
 				//ArrayClear(arr, N, 0);
-				matchNum = MatchList(arr, arrList);
-				printf("%s\n", formulaList[matchNum]);
+				matchNum = MatchList(arr, arrList);				
+				if (matchNum >= 0 && matchNum < 57) {
+					formule = formulaList[matchNum];
+					printf("---公式未加载。\n%d:%s\n", matchNum + 1, formule);
+				}
+				/*snprintf(formulaLabel, sizeof(formulaLabel), "%d:%s", matchNum + 1, formule);
+				SetDisplayFormula(formulaLabel);
+				printf("%s\n", formulaLabel);*/
 				//ShowNPosNum = 0;
 				break;
 			}
@@ -180,7 +218,7 @@ int MatchList(int ar[], int arList[]) {
 	for (int rot = 0; rot < 4 && !matched; rot++) {
 		for (i = 0; i < 57; i++) {
 			if (N == arList[i]) {
-				printf("[%s]第%d号公式匹配成功\n", rotationLabels[rot], i + 1);
+				printf("[%s]第%d号图形匹配成功", rotationLabels[rot], i + 1);
 				A8toA4(PoseCorner, PoseLine, N);
 				dis(PoseCorner, PoseLine);
 				matched = 1;
@@ -194,7 +232,10 @@ int MatchList(int ar[], int arList[]) {
 		}
 
 	}
-	if (!matched)
+	if (!matched) {
 		printf("no matched!\n");
+		return -1;
+	}
+		
 	return (i);
 }

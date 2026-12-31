@@ -1,10 +1,11 @@
 #include "cube.h"
-
+#include < string.h >
 static HWND g_hWnd = NULL;
 static HANDLE g_threadHandle = NULL;
 static int g_corner[4] = { 0 };
 static int g_line[4] = { 0 };
 static volatile LONG g_windowReady = 0;
+static char g_formula[128] = { 0 };
 
 static INIT_ONCE g_lockInitOnce = INIT_ONCE_STATIC_INIT;
 static CRITICAL_SECTION g_stateLock;
@@ -29,12 +30,15 @@ static LRESULT CALLBACK CubeWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
 
         int localCorner[4] = { 0 };
         int localLine[4] = { 0 };
+        char localFormula[128] = { 0 }; // 新增：接收公式快照
         EnsureStateLock();
         EnterCriticalSection(&g_stateLock);
         for (int i = 0; i < 4; i++) {
             localCorner[i] = g_corner[i];
             localLine[i] = g_line[i];
         }
+        strncpy(localFormula, g_formula, sizeof(localFormula) - 1);
+        localFormula[sizeof(localFormula) - 1] = '\0';
         LeaveCriticalSection(&g_stateLock);
 
         int cell = 56;
@@ -147,7 +151,18 @@ static LRESULT CALLBACK CubeWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM l
                 FillRect(hdc, &bar, blackBrush);
             }
         }
-
+        if (localFormula[0] != '\0') {
+            wchar_t wFormula[128] = { 0 };
+            int converted = MultiByteToWideChar(CP_UTF8, 0, localFormula, -1, wFormula, 128);
+            if (converted <= 0) {
+                MultiByteToWideChar(CP_ACP, 0, localFormula, -1, wFormula, 128);
+            }
+            RECT formulaRc = { 16, oy + 3 * cell + barOff + barT + 14,
+                               clientRect.right - 16, clientRect.bottom - 10 };
+            SetBkMode(hdc, TRANSPARENT);
+            SetTextColor(hdc, RGB(0, 0, 0));
+            DrawTextW(hdc, wFormula, -1, &formulaRc, DT_CENTER | DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
+        }
         SelectObject(hdc, oldBrush);
         SelectObject(hdc, oldPen);
         DeleteObject(blackBrush);
@@ -235,8 +250,26 @@ int ReadFromText(int line, FILE* fp) {
             return -1;
         }
     }
-    printf("%d: %d %d\n", Nline, CLCornerNum, CLLineNum);
+    //printf("%d: %d %d\n", Nline, CLCornerNum, CLLineNum);
     return 0;
+}
+
+void SetDisplayFormula(const char* formula) {
+    EnsureStateLock();
+    EnterCriticalSection(&g_stateLock);
+    if (formula == NULL || formula[0] == '\0') {
+        g_formula[0] = '\0';
+    }
+    else {
+        strncpy(g_formula, formula, sizeof(g_formula) - 1);
+        g_formula[sizeof(g_formula) - 1] = '\0';
+    }
+    HWND targetWnd = g_hWnd;
+    LeaveCriticalSection(&g_stateLock);
+
+    if (targetWnd && IsWindow(targetWnd)) {
+        InvalidateRect(targetWnd, NULL, TRUE);
+    }
 }
 
 void dis(int a[], int b[]) {
